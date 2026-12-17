@@ -827,7 +827,7 @@ Current top-level parameters in [wfu-tool.ps1](C:\Projects\wfu-tool\wfu-tool.ps1
 
 - `-DirectIso` bypasses intermediate versions and targets the final release directly
 - `-AllowFallback` permits alternate methods after ISO failure
-- `-NoReboot` suppresses immediate reboot but still prepares resume state
+- `-NoReboot` skips WFU Tool’s own restart requests but can still prepare resume state; it does not block all Windows Setup or Windows Update restarts.
 - `-CreateUsb` changes the task from upgrading the current machine to producing USB media
 - `-Skip*` flags disable safety or acquisition subflows and should be treated as advanced usage
 

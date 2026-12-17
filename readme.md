@@ -71,6 +71,8 @@ launch-wfu-tool.bat
 .\wfu-tool.ps1 -Mode Headless -TargetVersion 25H2 -NoReboot
 ```
 
+`-NoReboot` prevents restarts initiated by WFU Tool itself. It is not a system-wide restart block. Windows Setup and Windows Update can still manage their own restarts; monitor an actual upgrade accordingly.
+
 ### Create USB media
 
 ```powershell

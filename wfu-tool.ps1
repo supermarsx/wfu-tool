@@ -23,8 +23,8 @@
     Valid values: W10_1507 through W10_22H2, 21H2, 22H2, 23H2, 24H2, 25H2
 
 .PARAMETER NoReboot
-    Suppress automatic reboot after each upgrade step. The script will remind you
-    to reboot manually and re-run.
+    Skip WFU Tool’s own restart requests. This does not block restarts
+    managed by Windows Setup or Windows Update.
 
 .PARAMETER LogPath
     Path to the log file. Defaults to .\wfu-tool.log
@@ -46,7 +46,7 @@
 
 .EXAMPLE
     .\wfu-tool.ps1 -TargetVersion 24H2 -NoReboot
-    # Upgrades up to 24H2 and suppresses automatic reboot.
+    # Upgrades up to 24H2 without a restart request by WFU Tool.
 
 .NOTES
     Author  : supermarsx
@@ -134,7 +134,7 @@ function Show-WfuCliHelp {
     Write-Host 'Upgrade behavior:' -ForegroundColor Cyan
     Write-Host '  -DirectIso                    Jump directly to the target release'
     Write-Host '  -AllowFallback                Allow fallback methods if ISO/media fails'
-    Write-Host '  -NoReboot                     Do not reboot automatically'
+    Write-Host '  -NoReboot                     Skip WFU restart requests (not a system-wide block)'
     Write-Host '  -ForceOnlineUpdate            Prefer online update paths'
     Write-Host ''
     Write-Host 'USB/media:' -ForegroundColor Cyan
