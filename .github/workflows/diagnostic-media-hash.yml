@@ -1,0 +1,25 @@
+name: WFU integrity fixture
+on:
+  push:
+    branches: [diagnostics/media-hash-check]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Extracted hash verifier (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: ./tests/Test-HashFailClosedSmoke.ps1

@@ -11,19 +11,20 @@ function Test-FileHash {
         [string]$Algorithm = 'SHA1'
     )
 
-    if ([string]::IsNullOrEmpty($ExpectedHash)) {
-        Write-Log '  No hash provided -- skipping verification.' -Level DEBUG
-        return $true
+    $hashLength = if ($Algorithm -eq 'SHA256') { 64 } else { 40 }
+    if ($ExpectedHash -notmatch "\A[0-9A-Fa-f]{$hashLength}\z") {
+        Write-Log "  No valid $Algorithm digest provided -- verification failed." -Level WARN
+        return $false
     }
 
-    if (-not (Test-Path $FilePath)) {
+    if (-not (Test-Path -LiteralPath $FilePath -PathType Leaf)) {
         Write-Log "  File not found for hash check: $FilePath" -Level WARN
         return $false
     }
 
     Write-Log "  Verifying $Algorithm hash..."
     try {
-        $fileHash = (Get-FileHash -Path $FilePath -Algorithm $Algorithm -ErrorAction Stop).Hash
+        $fileHash = (Get-FileHash -LiteralPath $FilePath -Algorithm $Algorithm -ErrorAction Stop).Hash
         if ($fileHash -eq $ExpectedHash.ToUpper()) {
             Write-Log "  $Algorithm hash verified: $fileHash" -Level SUCCESS
             return $true
@@ -37,7 +38,7 @@ function Test-FileHash {
     }
     catch {
         Write-Log "  Hash verification failed: $_" -Level WARN
-        return $true  # Don't block on hash check failure
+        return $false
     }
 }
 

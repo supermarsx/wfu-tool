@@ -20,7 +20,7 @@ Assert-True ($result -eq $false) 'FileHash: Wrong SHA1 fails'
 
 # -- Empty hash skips (returns true) --
 $result = Test-FileHash -FilePath $testFile -ExpectedHash '' -Algorithm SHA1
-Assert-True ($result -eq $true) 'FileHash: Empty hash skips verification'
+Assert-True ($result -eq $false) 'FileHash: Empty digest is not verified'
 
 # -- Missing file returns false --
 $result = Test-FileHash -FilePath 'C:\NoSuchFile_12345.txt' -ExpectedHash $sha1 -Algorithm SHA1
