@@ -124,6 +124,7 @@ function Show-WfuCliHelp {
     Write-Host ''
     Write-Host 'Common options:' -ForegroundColor Cyan
     Write-Host '  -Help                         Show this help text'
+    Write-Host '  -WhatIf                       Preview the requested mode and target; no system checks or changes'
     Write-Host '  -Mode <Interactive|Headless|Resume|CreateUsb|IsoDownload|UsbFromIso|AutomatedUpgrade>'
     Write-Host '  -TargetVersion <version>      Example: W10_22H2, 24H2, 25H2'
     Write-Host '  -ConfigPath <path>            Load options from an INI file'
@@ -161,6 +162,14 @@ function Show-WfuCliHelp {
 
 if ($Help) {
     Show-WfuCliHelp
+    return
+}
+
+# Preview must exit before loading helpers, examining the system, or writing files.
+if ($WhatIfPreference) {
+    $previewMode = if ($Mode) { $Mode } else { 'not specified' }
+    $previewConfig = if ($ConfigPath) { 'provided, not read' } else { 'not provided' }
+    $null = $PSCmdlet.ShouldProcess('this computer', "Request WFU mode '$previewMode' and target '$TargetVersion' (configuration: $previewConfig; defaults shown when not specified)")
     return
 }
 

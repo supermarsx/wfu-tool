@@ -287,6 +287,21 @@ function Read-ConfigSavePath {
     return $value.Trim()
 }
 
+function Resolve-WfuConfirmationAction {
+    param([AllowNull()][string]$InputText)
+
+    if ([string]::IsNullOrWhiteSpace($InputText)) {
+        return 'N'
+    }
+
+    $choice = $InputText.Trim().ToUpperInvariant()
+    if ($choice -in @('Y', 'S', 'C', 'D', 'N')) {
+        return $choice
+    }
+
+    return 'N'
+}
+
 function Normalize-LauncherMode {
     param([string]$Mode)
 
@@ -1362,37 +1377,6 @@ if ($interactiveMode -or $automatedUpgradeMode) {
     $noReboot = -not $stepItems[7].Enabled
     $discardIso = $stepItems[8].Enabled
 
-    # Delete cached ISO/ESD if requested
-    if ($discardIso) {
-        $dlPath = 'C:\wfu-tool'
-
-        try {
-            Get-DiskImage -ImagePath "$dlPath\Windows11.iso" -ErrorAction SilentlyContinue |
-                Where-Object { $_.Attached } |
-                ForEach-Object {
-                    Dismount-DiskImage -ImagePath $_.ImagePath -ErrorAction SilentlyContinue
-                    Write-Color "    Dismounted: $($_.ImagePath)" DarkGray
-                }
-        }
-        catch { }
-
-        foreach ($cached in @("$dlPath\Windows11.iso", "$dlPath\install.esd", "$dlPath\SetupWork", "$dlPath\EsdExtracted", "$dlPath\MCT")) {
-            if (Test-Path $cached) {
-                Remove-Item $cached -Recurse -Force -ErrorAction SilentlyContinue
-                if (Test-Path $cached) {
-                    Write-Color "    Force-deleting locked: $cached" Yellow
-                    & cmd.exe /c "rd /s /q `"$cached`"" 2>$null
-                    & cmd.exe /c "del /f /q `"$cached`"" 2>$null
-                }
-                if (-not (Test-Path $cached)) {
-                    Write-Color "    Discarded: $cached" DarkGray
-                }
-                else {
-                    Write-Color "    COULD NOT DELETE: $cached (may be in use)" Red
-                }
-            }
-        }
-    }
 }
 
 if ($interactiveMode -or $automatedUpgradeMode) {
@@ -1523,6 +1507,10 @@ else {
     Write-Color "$enabledMethods" White
 }
 
+if ($discardIso) {
+    Write-Color '    Cache    : Launch will discard cached ISO/ESD files under C:\wfu-tool.' Yellow
+}
+
 Write-Host ""
 $configBuilderOptions = New-LauncherConfigOptions `
     -Mode $resolvedMode `
@@ -1575,15 +1563,15 @@ Write-Color " save default template  " DarkGray -NoNewLine
 Write-Color "[N]" Yellow -NoNewLine
 Write-Color " cancel" DarkGray
 Write-Color "    > " Yellow -NoNewLine
-$confirm = Read-Host
+$confirm = Resolve-WfuConfirmationAction -InputText (Read-Host)
 
-if ($confirm -match '^[nN]') {
+if ($confirm -eq 'N') {
     Write-Host ""
     Write-Color "    Upgrade cancelled." DarkGray
     return
 }
 
-if ($confirm -match '^[dD]') {
+if ($confirm -eq 'D') {
     $defaultSavePath = Read-ConfigSavePath -DefaultPath $defaultConfigPath
     try {
         $savedDefaultPath = Save-LauncherDefaultIniConfig -Path $defaultSavePath
@@ -1595,7 +1583,7 @@ if ($confirm -match '^[dD]') {
     return
 }
 
-if ($confirm -match '^[sScC]') {
+if ($confirm -in @('S', 'C')) {
     $configSavePath = Read-ConfigSavePath -DefaultPath $modeConfigPath
     try {
         $savedConfigPath = Save-WfuIniConfig -Path $configSavePath -Options $configBuilderOptions
@@ -1607,11 +1595,15 @@ if ($confirm -match '^[sScC]') {
         return
     }
 
-    if ($confirm -match '^[cC]') {
+    if ($confirm -eq 'C') {
         Write-Host ""
         Write-Color "    Config builder complete. Re-run with -ConfigPath `"$savedConfigPath`" or use the saved config." Green
         return
     }
+}
+
+if ($confirm -notin @('Y', 'S')) {
+    return
 }
 
 # -- Launch --
@@ -1627,6 +1619,38 @@ if (-not (Test-Path $upgradeScript)) {
     Write-Color "  ERROR: Cannot find wfu-tool.ps1 at:" Red
     Write-Color "  $upgradeScript" Red
     return
+}
+
+# Delete cached ISO/ESD if requested
+if ($discardIso) {
+    $dlPath = 'C:\wfu-tool'
+
+    try {
+        Get-DiskImage -ImagePath "$dlPath\Windows11.iso" -ErrorAction SilentlyContinue |
+            Where-Object { $_.Attached } |
+            ForEach-Object {
+                Dismount-DiskImage -ImagePath $_.ImagePath -ErrorAction SilentlyContinue
+                Write-Color "    Dismounted: $($_.ImagePath)" DarkGray
+            }
+    }
+    catch { }
+
+    foreach ($cached in @("$dlPath\Windows11.iso", "$dlPath\install.esd", "$dlPath\SetupWork", "$dlPath\EsdExtracted", "$dlPath\MCT")) {
+        if (Test-Path $cached) {
+            Remove-Item $cached -Recurse -Force -ErrorAction SilentlyContinue
+            if (Test-Path $cached) {
+                Write-Color "    Force-deleting locked: $cached" Yellow
+                & cmd.exe /c "rd /s /q `"$cached`"" 2>$null
+                & cmd.exe /c "del /f /q `"$cached`"" 2>$null
+            }
+            if (-not (Test-Path $cached)) {
+                Write-Color "    Discarded: $cached" DarkGray
+            }
+            else {
+                Write-Color "    COULD NOT DELETE: $cached (may be in use)" Red
+            }
+        }
+    }
 }
 
 # Build params for the upgrade engine
