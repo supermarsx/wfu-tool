@@ -884,30 +884,22 @@ function Install-ViaIsoUpgrade {
             Write-Log "  [Download $dlNum/$dlTotal] Trying direct WU/direct release ESD for $($Step.To) ($releaseLang/$releaseEdition)..."
             $releaseInfo = Get-ReleaseEsd -Version $Step.To -Language $releaseLang -Edition $releaseEdition
 
-            if ($releaseInfo) {
+            if ($releaseInfo -and $releaseInfo.Sha1 -is [string] -and
+                    $releaseInfo.Sha1 -match '\A[0-9a-fA-F]{40}\z') {
                 $releaseDlOk = Start-DownloadWithProgress -Url $releaseInfo.Url -Destination $esdPath `
                     -Description "$($Step.To) ESD from direct WU ($([math]::Round($releaseInfo.Size / 1MB)) MB)"
 
                 if ($releaseDlOk -and (Test-Path $esdPath)) {
-                    if ($releaseInfo.Sha1) {
-                        $hashOk = Test-FileHash -FilePath $esdPath -ExpectedHash $releaseInfo.Sha1 -Algorithm SHA1
-                        if (-not $hashOk) {
-                            Write-Log '  Direct WU ESD hash mismatch -- removing.' -Level ERROR
-                            Remove-Item $esdPath -Force -ErrorAction SilentlyContinue
-                            $releaseDlOk = $false
-                        }
-                    }
-                    else {
-                        $esdExtractDir = Convert-EsdToIso -EsdPath $esdPath -OutputDir $DownloadPath -TargetEdition 'Professional'
-                        if ($esdExtractDir -and (Test-Path (Join-Path $esdExtractDir 'setup.exe'))) {
-                            Write-Log '  Direct WU ESD extracted with setup.exe -- ready to upgrade.' -Level SUCCESS
-                            $isoDownloaded = $true
-                        }
-                        else {
-                            Write-Log '  Direct WU ESD extracted but setup.exe not found.' -Level WARN
-                        }
+                    $hashOk = Test-FileHash -FilePath $esdPath -ExpectedHash $releaseInfo.Sha1 -Algorithm SHA1
+                    if (-not $hashOk) {
+                        Write-Log '  Direct WU ESD hash mismatch -- removing.' -Level ERROR
+                        Remove-Item $esdPath -Force -ErrorAction SilentlyContinue
+                        $releaseDlOk = $false
                     }
                 }
+            }
+            elseif ($releaseInfo) {
+                Write-Log '  Direct WU ESD has no valid catalog digest; skipping this source.' -Level WARN
             }
 
             if (-not $isoDownloaded) {
